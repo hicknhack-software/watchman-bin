@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/releases.yml'
+      - 'scripts/**'
+      - 'tests/**'
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
@@ -17,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: watchman-releases
+  group: watchman-releases-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -57,7 +59,7 @@ jobs:
       - name: Check out upstream release
         uses: actions/checkout@v7
         with:
-          repository: facebook/watchman
+          repository: meta/watchman
           ref: ${{ matrix.tag }}
           path: upstream
           persist-credentials: false
@@ -86,6 +88,7 @@ jobs:
 
   publish:
     needs: [discover, build]
+    if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

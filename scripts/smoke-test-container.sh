@@ -9,7 +9,7 @@ tar -xzf "$ARCHIVE" -C /usr/local
 ldconfig
 mkdir -p /usr/local/var/run/watchman
 chmod 2777 /usr/local/var/run/watchman
-watchman --version | tee /tmp/watchman-version
+/usr/local/bin/watchman --version | tee /tmp/watchman-version
 grep -Fx "$EXPECTED_VERSION" /tmp/watchman-version
 ldd /usr/local/bin/watchman | tee /tmp/watchman-ldd
 if grep -q 'not found' /tmp/watchman-ldd; then

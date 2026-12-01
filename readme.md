@@ -1,8 +1,8 @@
 # Watchman binaries for Debian trixie
 
-This project builds [facebook/watchman](https://github.com/facebook/watchman) releases into downloadable archives, so development images can install Watchman without compiling its C++, Rust, and third-party dependencies.
+This project builds [meta/watchman](https://github.com/meta/watchman) releases into downloadable archives, so development images can install Watchman without compiling its C++, Rust, and third-party dependencies.
 
-The initial target is **Debian 13 (trixie), Linux x86-64 (`amd64`)**. Builds run with `docker run` using `debian:trixie-slim`. Each archive contains Watchman and its non-system shared libraries, installed under `/usr/local`. EdenFS support is disabled; the native Linux inotify watcher is enabled. These archives target trixie; they are not intended for Alpine or older Debian releases.
+The initial target is **Debian 13 (trixie), Linux x86-64 (`amd64`)**. Builds run with `docker run` using `debian:trixie-slim`. Each archive installs Watchman under `/usr/local`. Current releases link third-party libraries statically where possible, and older releases bundle non-system shared libraries. EdenFS support is disabled; the native Linux inotify watcher is enabled. These archives target trixie; they are not intended for Alpine or older Debian releases.
 
 ## Release automation
 
@@ -13,10 +13,10 @@ On its first run, the workflow builds the latest stable upstream release. Therea
 For each release, the workflow:
 
 1. Checks out the upstream release tag.
-2. Installs build tools and Rust in a Debian trixie container, then builds with upstream's `getdeps.py`.
-3. Bundles and strips non-system shared libraries using `fixup-dyn-deps` and creates a `.tar.gz` archive plus a SHA-256 checksum.
+2. Installs build tools and Rust in a Debian trixie container, then builds with upstream's CMake configuration. Releases through `v2026.11.16.00` use the older `getdeps.py` build.
+3. Packages the stripped executables, any bundled libraries, and license notices into a `.tar.gz` archive plus a SHA-256 checksum.
 4. Tests the archive in `ghcr.io/hicknhack-software/ruby-dev:3.4.11` and minimal Debian trixie. Tests check the version and dynamic libraries, start the daemon as an unprivileged user, and verify detection of a newly created file.
-5. Creates a release in this repository with the **same tag and title** as upstream, and uploads both files. Publication uses a separate job with write permission and only starts after all builds and tests pass. A new release stays in draft until both uploads succeed.
+5. On the default branch, creates a release in this repository with the **same tag and title** as upstream, and uploads both files. Publication uses a separate job with write permission and only starts after all builds and tests pass. A new release stays in draft until both uploads succeed. Manual runs on other branches produce workflow artifacts for validation.
 
 Enable Actions and put the workflow on this repository's **default branch**. It uses the built-in `GITHUB_TOKEN`; no personal access token or extra secrets are required. Repository or organization policy must allow the publishing job `contents: write`. Start the first build from **Actions → Build upstream Watchman releases → Run workflow**. The local Git tags refer to this packaging repository; the original upstream source commit is recorded inside each archive at `share/doc/watchman/build-info.txt`.
 
@@ -50,7 +50,7 @@ watchman --version
 watchman version
 ```
 
-Extract the **whole archive**, including `lib/`, into `/usr/local`. The binary references bundled libraries at that prefix; copying only `bin/watchman` or installing at a different prefix will not work. Run Watchman commands as the user who owns the project being watched. The archive includes Watchman's license, third-party license notices, and a build record.
+Extract the **whole archive**, including `lib/`, into `/usr/local`. Older builds reference bundled libraries at that prefix. Run Watchman commands as the user who owns the project being watched. The archive includes Watchman's license, third-party license notices, and a build record.
 
 ## Use in a Dockerfile
 
@@ -96,7 +96,7 @@ Build for `linux/amd64` if your Docker host uses another architecture. The runti
 
 ## Build and verify locally
 
-Requirements: Docker running Linux containers, Bash, Git (when providing an existing checkout), sufficient disk space, and network access to Debian, GitHub, and Rust registries. The first build compiles a large dependency graph and can take a long time. Subsequent builds reuse a Docker volume containing the getdeps and Rust files.
+Requirements: Docker running Linux containers, Bash, Git (when providing an existing checkout), sufficient disk space, and network access to Debian, GitHub, and Rust registries. The first build compiles a large dependency graph and can take a long time. Subsequent builds reuse a Docker volume containing the CMake, getdeps, and Rust build files.
 
 ```sh
 # Build directly from the upstream tag.
@@ -126,4 +126,4 @@ To check release discovery logic without Docker:
 python3 -m unittest discover -s tests -v
 ```
 
-Build dependency revisions and toolchains follow the upstream release's getdeps manifests and the current Debian/Rust repositories. This project does not promise reproducible byte-for-byte output.
+Build dependency revisions follow upstream's CMake resolution at the release commit time or the legacy getdeps manifests. Toolchains come from the current Debian and Rust repositories. This project does not promise reproducible byte-for-byte output.

@@ -9,7 +9,7 @@ import time
 with tempfile.TemporaryDirectory(prefix="watchman-smoke-") as directory:
     root = pathlib.Path(directory)
     sock = root / "sock"
-    command = ["watchman", f"--sockname={sock}", f"--statefile={root / 'state'}",
+    command = ["/usr/local/bin/watchman", f"--sockname={sock}", f"--statefile={root / 'state'}",
                f"--logfile={root / 'log'}", "--log-level=2"]
 
     def request(*args):

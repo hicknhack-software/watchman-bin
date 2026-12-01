@@ -11,7 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-UPSTREAM = "facebook/watchman"
+UPSTREAM = "meta/watchman"
 MARKER = re.compile(r"<!-- watchman-bin upstream-published-at: ([^ ]+) -->")
 
 
@@ -100,7 +100,7 @@ def publish(tag):
         f"Prebuilt Watchman for **Debian trixie, linux/amd64**.\n\n"
         f"Upstream release: {upstream['html_url']}\n\n"
         "Install the archive into `/usr/local`; see readme.md for dependencies "
-        "and Dockerfile instructions. Includes bundled non-system libraries. "
+        "and Dockerfile instructions. Includes third-party license notices. "
         "EdenFS support is disabled; the native Linux watcher is enabled.\n\n"
         "Verified in `ghcr.io/hicknhack-software/ruby-dev:3.4.11`.\n\n"
         f"<!-- watchman-bin upstream-published-at: {upstream['published_at']} -->\n"
