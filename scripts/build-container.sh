@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install --no-install-recommends -y \
   autoconf automake bison build-essential ca-certificates cmake curl flex git \
-  libaio-dev libiberty-dev libssl-dev libtool libunwind-dev ninja-build patchelf pkg-config \
+  libaio-dev libiberty-dev libssl-dev libtool ninja-build patchelf pkg-config \
   python3 python3-dev python3-setuptools unzip zip zstd
 export CARGO_HOME=/scratch/cargo RUSTUP_HOME=/scratch/rustup
 export CARGO_BUILD_JOBS="${BUILD_JOBS:-2}"
@@ -33,6 +33,7 @@ dependency_paths=/scratch/dependency-paths.txt
 manifest=build/fbcode_builder/manifests/watchman
 if [[ -f $manifest ]] && grep -Eq '^builder[[:space:]]*=[[:space:]]*cmake[[:space:]]*$' "$manifest"; then
   # Older releases build through getdeps. Disable EdenFS while keeping inotify.
+  apt-get install --no-install-recommends -y libunwind-dev
   cat >> "$manifest" <<'CMAKE'
 
 [cmake.defines]
@@ -55,6 +56,7 @@ CMAKE
   "${getdeps[@]}" query-paths "${args[@]}" --recursive watchman > "$dependency_paths"
 else
   # New releases use CMake to fetch dependencies and prefer static linking.
+  # Skip the optional libunwind: trixie's static archive is incompatible with PIE.
   system_deps=(libevent-dev libgflags-dev libpcre2-dev libsodium-dev libssl-dev
     libxxhash-dev libzstd-dev zlib1g-dev)
   apt-get install --no-install-recommends -y "${system_deps[@]}"
